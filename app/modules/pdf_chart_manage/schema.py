@@ -1,0 +1,1 @@
+# [占位] TableResult 数据结构
