@@ -53,6 +53,7 @@ DROP TRIGGER IF EXISTS trg_documents_updated_time ON documents;
 CREATE TRIGGER trg_documents_updated_time
 BEFORE UPDATE ON documents
 FOR EACH ROW EXECUTE FUNCTION set_updated_time();
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS file_path VARCHAR(512);
 
 -- ---------- 2. chunks 表 ----------
 CREATE TABLE IF NOT EXISTS chunks (
@@ -96,4 +97,64 @@ CREATE INDEX IF NOT EXISTS idx_chunks_content_fts
 DROP TRIGGER IF EXISTS trg_chunks_updated_time ON chunks;
 CREATE TRIGGER trg_chunks_updated_time
 BEFORE UPDATE ON chunks
+FOR EACH ROW EXECUTE FUNCTION set_updated_time();
+
+-- ---------- 3. document_images 表 ----------
+CREATE TABLE IF NOT EXISTS document_images (
+    image_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    document_id   UUID        NOT NULL,
+    page_no       INTEGER     NOT NULL,
+    file_path     VARCHAR(512) NOT NULL,   -- 磁盘相对路径
+    width         INTEGER     NOT NULL DEFAULT 0,
+    height        INTEGER     NOT NULL DEFAULT 0,
+    caption       TEXT,                    -- 图片注解，初始 NULL，后续可校正
+    context_text  TEXT,                    -- 该图上下文（前后页截取）
+    meta          JSONB       NOT NULL DEFAULT '{}'::jsonb,
+    created_time  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_time  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_document_images_doc ON document_images (document_id);
+CREATE INDEX IF NOT EXISTS idx_document_images_page ON document_images (document_id, page_no);
+DROP TRIGGER IF EXISTS trg_document_images_updated_time ON document_images;
+CREATE TRIGGER trg_document_images_updated_time
+BEFORE UPDATE ON document_images
+FOR EACH ROW EXECUTE FUNCTION set_updated_time();
+
+-- -------------- 4.chat_messages 表------------------
+CREATE TABLE IF NOT EXISTS chat_messages (
+    message_id   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id   VARCHAR(64) NOT NULL,       -- 会话 ID，前端生成或后端生成
+    role         VARCHAR(16) NOT NULL,        -- 'user' / 'assistant'
+    content      TEXT        NOT NULL,
+    created_time TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_time TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 按会话查历史（memory 第二轮改写、会话回放）
+CREATE INDEX IF NOT EXISTS idx_chat_messages_session_time
+    ON chat_messages (session_id, created_time ASC);
+
+DROP TRIGGER IF EXISTS trg_chat_messages_updated_time ON chat_messages;
+CREATE TRIGGER trg_chat_messages_updated_time
+BEFORE UPDATE ON chat_messages
+FOR EACH ROW EXECUTE FUNCTION set_updated_time();
+
+-- ---------- message_meta 表 ----------
+CREATE TABLE IF NOT EXISTS message_meta (
+    message_id           UUID PRIMARY KEY,              -- 与 chat_messages.message_id 一对一
+    semantic_compression TEXT,                          -- 长期记忆的语义压缩
+    structured_content   JSONB NOT NULL DEFAULT '{}'::jsonb,  -- 预留：结构化信息（疾病/症状/药物等）
+    meta                 JSONB NOT NULL DEFAULT '{}'::jsonb,  -- 其他扩展（改写后 query、chunk_ids 等）
+    created_time         TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_time         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_message_meta_structured
+    ON message_meta USING GIN (structured_content);
+CREATE INDEX IF NOT EXISTS idx_message_meta_meta
+    ON message_meta USING GIN (meta);
+
+DROP TRIGGER IF EXISTS trg_message_meta_updated_time ON message_meta;
+CREATE TRIGGER trg_message_meta_updated_time
+BEFORE UPDATE ON message_meta
 FOR EACH ROW EXECUTE FUNCTION set_updated_time();

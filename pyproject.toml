@@ -39,8 +39,12 @@ dependencies = [
     "jinja2>=3.1",
 
     # PDF 解析（按需启用，先留注释，实际用哪个再放开）
-    # "pypdf>=4.0",
+     "pypdf>=4.0",
+    "pymupdf>=1.24",
     # "pdfplumber>=0.11",
+
+    # 解析表单数据
+    "python-multipart>=0.0.9",
 ]
 
 [project.optional-dependencies]

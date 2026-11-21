@@ -33,9 +33,17 @@ class Document(Base):
         UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
     )
     file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_path: Mapped[str | None] = mapped_column(String(512), nullable=True)
     file_size: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
     file_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     page_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+
+    # ============== 新增：单文件独立参数 ==============
+    chunk_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    chunk_overlap: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    embedding_model: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # ===============================================
+
     parse_status: Mapped[str] = mapped_column(String(32), nullable=False, server_default="pending")
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     meta: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
@@ -52,7 +60,6 @@ class Document(Base):
         Index("idx_documents_upload_time", text("upload_time DESC")),
         Index("idx_documents_meta", "meta", postgresql_using="gin"),
     )
-
 
 class Chunk(Base):
     __tablename__ = "chunks"
@@ -85,4 +92,76 @@ class Chunk(Base):
             text("to_tsvector('simple', content)"),
             postgresql_using="gin",
         ),
+    )
+
+# ---- 3.document_images 表
+class DocumentImage(Base):
+    __tablename__ = "document_images"
+
+    image_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    page_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    file_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    width: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    height: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    caption: Mapped[str | None] = mapped_column(Text, nullable=True)
+    context_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    meta: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    created_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    updated_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        Index("idx_document_images_doc", "document_id"),
+        Index("idx_document_images_page", "document_id", "page_no"),
+    )
+
+# -------------- 4.hat_messages 表 -------------
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    role: Mapped[str] = mapped_column(String(16), nullable=False)  # 'user' / 'assistant'
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    created_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    updated_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        Index("idx_chat_messages_session_time", "session_id", "created_time"),
+    )
+
+# -------------- 5.message_meta 表 -----------------
+class MessageMeta(Base):
+    __tablename__ = "message_meta"
+
+    message_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    semantic_compression: Mapped[str | None] = mapped_column(Text, nullable=True)
+    structured_content: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    meta: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    created_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+    updated_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        Index("idx_message_meta_structured", "structured_content", postgresql_using="gin"),
+        Index("idx_message_meta_meta", "meta", postgresql_using="gin"),
     )

@@ -19,8 +19,21 @@ class DocumentRepository:
         stmt = select(Document).where(Document.file_hash == file_hash)
         return self.db.execute(stmt).scalar_one_or_none()
 
-    def create(self, **kwargs) -> Document:
-        doc = Document(**kwargs)
+    def create(self,
+               file_name:str,
+               file_size:int,
+               file_hash:str,
+               page_count:int=0,
+               meta:dict|None=None,
+               file_path: str |None=None) -> Document:
+        doc = Document(
+            file_name=file_name,
+            file_size=file_size,
+            file_hash=file_hash,
+            page_count=page_count,
+            meta=meta or {},
+            file_path=file_path,
+        )
         self.db.add(doc)
         self.db.commit()
         self.db.refresh(doc)
@@ -36,8 +49,9 @@ class DocumentRepository:
         self.db.commit()
 
     def delete(self, file_id: uuid.UUID) -> None:
-        """应用层级联：先删 chunks，再删 document（无 DB 外键）。"""
-        from app.db.models import Chunk
+        """应用层级联：删 chunks → 删 document_images → 删 document。磁盘图片由调用方清理。"""
+        from app.db.models import Chunk, DocumentImage
         self.db.query(Chunk).filter(Chunk.document_id == file_id).delete()
+        self.db.query(DocumentImage).filter(DocumentImage.document_id == file_id).delete()
         self.db.query(Document).filter(Document.file_id == file_id).delete()
         self.db.commit()
