@@ -11,6 +11,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db.repositories.message_repo import MessageRepository
+from app.db.repositories.report_repo import ReportRepository
+from app.db.models import MessageMeta, ChatMessage, ChatReport
 from app.db.session import get_db
 from app.pipeline.rag_pipeline import answer
 from app.schemas.chat import ChatRequest, ChatResponse, Citation, Timings
@@ -91,18 +93,24 @@ def get_chat_history(session_id: str, db: Session = Depends(get_db)):
 
 @router.delete("/history/{session_id}")
 def delete_chat_session(session_id: str, db: Session = Depends(get_db)):
-    """删除指定的会话及所有聊天记录"""
-    repo = MessageRepository(db)
-    # 注意：因为你在建表时没有用外键级联，所以需要按照逻辑顺序删除
-    # 1. 先删除 meta 表数据（如果没有实现 meta 的删除，先只删 messages 也可）
-    from app.db.models import MessageMeta, ChatMessage
-    db.query(MessageMeta).filter(
-        MessageMeta.message_id.in_(
-            db.query(ChatMessage.message_id).filter(ChatMessage.session_id == session_id)
-        )
-    ).delete(synchronize_session=False)
+    """彻底删除指定的会话及所有聊天记录、元数据、档案报告"""
 
-    # 2. 删除 messages 表
+    # 1. 先查出该会话下所有的 message_id
+    msg_ids = [row[0] for row in db.query(ChatMessage.message_id).filter(ChatMessage.session_id == session_id).all()]
+
+    # 2. 只要存在 message_id，就优先删除 message_meta（必须在删主表之前）
+    if msg_ids:
+        db.query(MessageMeta).filter(MessageMeta.message_id.in_(msg_ids)).delete(synchronize_session=False)
+
+    # 3. 删除 chat_messages 表
+    repo = MessageRepository(db)
     repo.delete_by_session(session_id)
+
+    # 4. 删除 chat_reports 表
+    report_repo = ReportRepository(db)
+    report_repo.delete_by_session(session_id)
+
+    # 统一提交事务
     db.commit()
-    return {"ok": True, "message": "会话已删除"}
+
+    return {"ok": True, "message": "会话及相关数据已彻底清理"}

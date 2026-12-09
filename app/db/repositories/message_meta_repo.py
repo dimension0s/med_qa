@@ -35,6 +35,7 @@ class MessageMetaRepository:
         semantic_compression: str | None = None,
         structured_content: dict | None = None,
         meta: dict | None = None,
+        rewritten_query: str | None = None,
     ) -> MessageMeta:
         """
         插入或更新。已存在则只更新传入的非 None 字段。
@@ -47,6 +48,7 @@ class MessageMetaRepository:
                 semantic_compression=semantic_compression,
                 structured_content=structured_content or {},
                 meta=meta or {},
+                rewritten_query=rewritten_query,
             )
             self.db.add(obj)
         else:
@@ -56,6 +58,8 @@ class MessageMetaRepository:
                 obj.structured_content = structured_content
             if meta is not None:
                 obj.meta = meta
+            if rewritten_query is not None:
+                obj.rewritten_query = rewritten_query
         self.db.flush()
         return obj
 

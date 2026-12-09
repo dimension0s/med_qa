@@ -138,8 +138,9 @@ DROP TRIGGER IF EXISTS trg_chat_messages_updated_time ON chat_messages;
 CREATE TRIGGER trg_chat_messages_updated_time
 BEFORE UPDATE ON chat_messages
 FOR EACH ROW EXECUTE FUNCTION set_updated_time();
+ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS is_archived BOOLEAN NOT NULL DEFAULT false;
 
--- ---------- message_meta 表 ----------
+-- ---------- 5.message_meta 表 ----------
 CREATE TABLE IF NOT EXISTS message_meta (
     message_id           UUID PRIMARY KEY,              -- 与 chat_messages.message_id 一对一
     semantic_compression TEXT,                          -- 长期记忆的语义压缩
@@ -158,3 +159,26 @@ DROP TRIGGER IF EXISTS trg_message_meta_updated_time ON message_meta;
 CREATE TRIGGER trg_message_meta_updated_time
 BEFORE UPDATE ON message_meta
 FOR EACH ROW EXECUTE FUNCTION set_updated_time();
+-- 为 message_meta 表增加 rewritten_query 字段
+ALTER TABLE message_meta ADD COLUMN IF NOT EXISTS rewritten_query TEXT;
+
+
+------------- 6. chat_reports 表 (阶段性医疗档案)-------------
+CREATE TABLE IF NOT EXISTS chat_reports (
+    report_id     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id    VARCHAR(64) NOT NULL,       -- 所属会话
+    report_content TEXT       NOT NULL,       -- 精简的医疗档案报告
+    facts_json    JSONB       NOT NULL DEFAULT '{}'::jsonb, -- 提取出的事实关键点（方便后期跳板检索）
+    start_time    TIMESTAMPTZ NOT NULL,       -- 本报告涵盖的对话起始时间
+    end_time      TIMESTAMPTZ NOT NULL,       -- 本报告涵盖的对话结束时间
+    is_archived   BOOLEAN     NOT NULL DEFAULT true, -- 标记为已归档，不再参与短期上下文
+    created_time  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 按会话查询报告
+CREATE INDEX IF NOT EXISTS idx_chat_reports_session
+    ON chat_reports (session_id, created_time DESC);
+
+-- 支持对结构化事实进行 GIN 索引检索
+CREATE INDEX IF NOT EXISTS idx_chat_reports_facts
+    ON chat_reports USING GIN (facts_json);

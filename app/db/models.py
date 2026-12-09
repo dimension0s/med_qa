@@ -20,6 +20,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import Boolean
 
 
 class Base(DeclarativeBase):
@@ -137,6 +138,7 @@ class ChatMessage(Base):
     updated_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
+    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
 
     __table_args__ = (
         Index("idx_chat_messages_session_time", "session_id", "created_time"),
@@ -154,6 +156,7 @@ class MessageMeta(Base):
     meta: Mapped[dict] = mapped_column(
         JSONB, nullable=False, server_default=text("'{}'::jsonb")
     )
+    rewritten_query: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
@@ -164,4 +167,25 @@ class MessageMeta(Base):
     __table_args__ = (
         Index("idx_message_meta_structured", "structured_content", postgresql_using="gin"),
         Index("idx_message_meta_meta", "meta", postgresql_using="gin"),
+    )
+
+class ChatReport(Base):
+    __tablename__ = "chat_reports"
+
+    report_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    session_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    report_content: Mapped[str] = mapped_column(Text, nullable=False)
+    facts_json: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    end_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    created_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+    __table_args__ = (
+        Index("idx_chat_reports_session", "session_id", text("created_time DESC")),
+        Index("idx_chat_reports_facts", "facts_json", postgresql_using="gin"),
     )

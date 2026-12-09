@@ -14,7 +14,7 @@
           :class="{ 'submenu-title-noDropdown': !isNest }"
         >
           <template v-if="leafMenu.meta">
-            <LayoutMenuIcon :icon="leafMenu.meta.icon || item.meta?.icon" />
+
             <span v-if="leafMenu.meta.title" class="ml-1" :title="leafMenu.meta.title">
               {{ leafMenu.meta.title }}
             </span>
@@ -29,7 +29,7 @@
     <el-sub-menu v-else :index="resolvePath(item.path)" :data-path="item.path" teleported>
       <template #title>
         <template v-if="item.meta">
-          <LayoutMenuIcon :icon="item.meta.icon" />
+
           <span v-if="item.meta.title" class="ml-1" :title="item.meta.title">
             {{ item.meta.title }}
           </span>
@@ -54,7 +54,7 @@
 import path from "path-browserify";
 import type { RouteMeta, RouteRecordRaw } from "vue-router";
 import { isExternal } from "@/utils";
-import LayoutMenuIcon from "./LayoutMenuIcon.vue";
+
 
 defineOptions({
   name: "LayoutSidebarItem",

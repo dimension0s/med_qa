@@ -101,6 +101,8 @@
               </div>
               <div v-else class="markdown-body" v-html="renderMarkdown(msg.content)"></div>
             </div>
+            <!-- 删掉或注释掉下面这段代码 -->
+            <!--
             <div
               v-if="msg.role === 'assistant' && msg.citations && msg.citations.length > 0"
               class="citations"
@@ -116,6 +118,7 @@
                 </div>
               </div>
             </div>
+             -->
           </div>
         </div>
       </div>
@@ -361,8 +364,8 @@ const sendMessage = async () => {
 .chat-container {
   position: relative;
   display: flex;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background-color: #f7f7f8;
 }
@@ -533,12 +536,16 @@ const sendMessage = async () => {
   display: flex;
   flex: 1;
   flex-direction: column;
+  height: 100%;
+  overflow: hidden;
 }
 .messages {
   flex: 1;
   padding: 40px 10%;
   overflow-y: auto;
   scroll-behavior: smooth;
+  /* 留出底部输入框的空间，防止最后一条消息被遮挡 */
+  padding-bottom: 20px;
 }
 .empty-state {
   margin-top: 20vh;
@@ -664,6 +671,8 @@ const sendMessage = async () => {
 .input-area {
   padding: 20px 10%;
   background: linear-gradient(180deg, rgba(247, 247, 248, 0) 0%, #f7f7f8 20%);
+  /* 确保输入框不会被 flex 压缩 */
+  flex-shrink: 0;
 }
 .input-wrapper {
   position: relative;

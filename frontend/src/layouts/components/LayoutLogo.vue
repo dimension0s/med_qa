@@ -2,7 +2,7 @@
   <div class="layout-logo">
     <transition enter-active-class="logo-fade-enter-active">
       <router-link :key="+collapse" class="wh-full flex-center" to="/">
-        <img :src="logo" class="w20px h20px" />
+<!--        <img :src="logo" class="w20px h20px" />-->
         <span v-if="!collapse" class="layout-logo__title">
           {{ appConfig.title }}
         </span>
