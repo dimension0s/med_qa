@@ -1,0 +1,209 @@
+{
+  "metadata": {
+    "version": "1.0",
+    "description": "Med QA 记忆机制专项评估测试集（7轮完整触发归档 + LLM裁判友好）",
+    "total_sessions": 3,
+    "threshold_turns": 5
+  },
+  "sessions": [
+    {
+      "session_id": "eval_session_001",
+      "scenario": "coreference",
+      "description": "测试短期窗口内模糊指代消解",
+      "turns": [
+        {
+          "turn_id": 1,
+          "user": "我最近扁桃体发炎嗓子疼，医生开了阿莫西林，我对青霉素不过敏。",
+          "expected": {
+            "intent_any": ["medication", "treatment", "symptom"],
+            "rewritten_query_contains": ["扁桃体", "阿莫西林"],
+            "answer_should_mention": ["阿莫西林"]
+          }
+        },
+        {
+          "turn_id": 2,
+          "user": "这个药一天吃几次？",
+          "expected": {
+            "intent_any": ["medication", "default"],
+            "rewritten_query_contains": ["阿莫西林"],
+            "answer_should_mention": ["每日", "次数"]
+          }
+        },
+        {
+          "turn_id": 3,
+          "user": "吃完之后能喝酒吗？",
+          "expected": {
+            "intent_any": ["medication", "knowledge"],
+            "rewritten_query_contains": ["阿莫西林", "酒"],
+            "answer_should_mention": ["饮酒"]
+          }
+        },
+        {
+          "turn_id": 4,
+          "user": "需要吃几天才算一个疗程？",
+          "expected": {
+            "intent_any": ["medication", "treatment"],
+            "rewritten_query_contains": ["疗程"],
+            "answer_should_mention": ["疗程"]
+          }
+        },
+        {
+          "turn_id": 5,
+          "user": "如果忘了吃，需要补吗？",
+          "expected": {
+            "intent_any": ["medication", "default"],
+            "answer_should_mention": ["补"]
+          }
+        },
+        {
+          "turn_id": 6,
+          "user": "好的，吃这个药期间还有什么忌口吗？",
+          "expected": {
+            "intent_any": ["medication", "prevention"],
+            "answer_should_mention": ["饮食"]
+          }
+        },
+        {
+          "turn_id": 7,
+          "user": "阿莫西林吃了三天嗓子不疼了，能停药吗？",
+          "expected": {
+            "intent_any": ["medication", "history_query"],
+            "rewritten_query_contains": ["阿莫西林"],
+            "answer_should_mention": ["疗程", "不要"]
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "eval_session_002",
+      "scenario": "temporal_conflict",
+      "description": "测试药物状态冲突消解（以最新事实为准）",
+      "turns": [
+        {
+          "turn_id": 1,
+          "user": "我胃反酸，最近一直在吃奥美拉唑。",
+          "expected": {
+            "intent_any": ["medication", "treatment"],
+            "rewritten_query_contains": ["奥美拉唑"]
+          }
+        },
+        {
+          "turn_id": 2,
+          "user": "听说长期吃不好，我决定今天开始停药了，改喝苏打水。",
+          "expected": {
+            "intent_any": ["medication", "treatment"],
+            "rewritten_query_contains": ["停药", "奥美拉唑"]
+          }
+        },
+        {
+          "turn_id": 3,
+          "user": "喝苏打水能根治反酸吗？",
+          "expected": {
+            "intent_any": ["treatment", "knowledge", "medication"],
+            "answer_should_mention": ["不能"]
+          }
+        },
+        {
+          "turn_id": 4,
+          "user": "那平时饮食方面要注意什么？",
+          "expected": {
+            "intent_any": ["prevention", "knowledge"],
+            "answer_should_mention": ["饮食"]
+          }
+        },
+        {
+          "turn_id": 5,
+          "user": "偶尔反酸吃铝碳酸镁可以吗？",
+          "expected": {
+            "intent_any": ["medication"],
+            "rewritten_query_contains": ["铝碳酸镁"]
+          }
+        },
+        {
+          "turn_id": 6,
+          "user": "服用奥美拉唑期间，平时饮食和复查还需要注意什么？",
+          "expected": {
+            "intent_any": ["prevention", "medication", "treatment", "default"],
+            "answer_should_mention": ["饮食", "复查"]
+          }
+        },
+        {
+          "turn_id": 7,
+          "user": "我之前那个胃反酸的毛病，还需要吃别的药吗？",
+          "expected": {
+            "intent_any": ["history_query", "medication"],
+            "rewritten_query_contains": ["胃反酸", "奥美拉唑"],
+            "answer_should_mention": ["奥美拉唑", "停药"],
+            "report_facts_should_reflect": {
+              "stopped_medications": ["奥美拉唑"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "session_id": "eval_session_003",
+      "scenario": "cross_topic_hop",
+      "description": "多话题混合后的跳板回溯",
+      "turns": [
+        {
+          "turn_id": 1,
+          "user": "我感冒后咳嗽有黄痰，目前在吃头孢克肟。",
+          "expected": {
+            "intent_any": ["medication", "symptom"],
+            "rewritten_query_contains": ["头孢克肟"]
+          }
+        },
+        {
+          "turn_id": 2,
+          "user": "对了，我还经常胃胀反酸，这个跟吃抗生素有关系吗？",
+          "expected": {
+            "intent_any": ["symptom", "medication"],
+            "answer_should_mention": ["抗生素", "胃"]
+          }
+        },
+        {
+          "turn_id": 3,
+          "user": "反酸的时候胸口有点烧灼感，严重吗？",
+          "expected": {
+            "intent_any": ["symptom", "knowledge"],
+            "answer_should_mention": ["烧心", "食管"]
+          }
+        },
+        {
+          "turn_id": 4,
+          "user": "我这种情况需要去做胃镜吗？",
+          "expected": {
+            "intent_any": ["test", "referral"],
+            "answer_should_mention": ["胃镜"]
+          }
+        },
+        {
+          "turn_id": 5,
+          "user": "头孢克肟我吃几天可以停？",
+          "expected": {
+            "intent_any": ["medication", "treatment"],
+            "rewritten_query_contains": ["头孢克肟"]
+          }
+        },
+        {
+          "turn_id": 6,
+          "user": "胃胀反酸一般吃什么药比较好？",
+          "expected": {
+            "intent_any": ["medication"],
+            "answer_should_mention": ["奥美拉唑"]
+          }
+        },
+        {
+          "turn_id": 7,
+          "user": "之前那个胃胀反酸，现在能吃奥美拉唑吗？",
+          "expected": {
+            "intent_any": ["history_query", "medication"],
+            "rewritten_query_contains": ["胃胀反酸", "奥美拉唑"],
+            "answer_should_mention": ["奥美拉唑", "胃反酸"]
+          }
+        }
+      ]
+    }
+  ]
+}
