@@ -1,5 +1,5 @@
 {
-  "name": "vue3-element-template",
+  "name": "med_qa",
   "description": "Vue3 + Vite + TypeScript + Element-Plus 的后台管理模板，基于 vue3-element-admin 的开发模板",
   "version": "4.9.1",
   "private": true,

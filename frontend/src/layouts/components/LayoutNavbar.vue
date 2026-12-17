@@ -2,7 +2,7 @@
   <div class="layout-navbar">
     <div class="flex-y-center">
       <Hamburger :is-active="sidebarState.opened" @toggle-click="sidebarState.toggle" />
-      <Breadcrumb />
+<!--      <Breadcrumb />-->
     </div>
 
     <div class="layout-navbar__actions">

@@ -2,10 +2,7 @@
   <div class="chat-container">
     <!-- 左侧侧边栏，通过 isCollapsed 控制宽度 -->
     <div class="sidebar" :class="{ 'is-collapsed': isCollapsed }">
-      <!-- 侧边栏内容 (折叠时隐藏) -->
       <div class="sidebar-content">
-        <div class="logo">Med QA</div>
-
         <div class="sidebar-actions">
           <el-button type="primary" class="new-chat-btn" plain @click="newChat">
             + 新建对话
@@ -16,7 +13,7 @@
             class="multi-btn"
             @click="toggleMultiSelect"
           >
-            {{ isMultiSelectMode ? "取消" : "多选" }}
+            {{ isMultiSelectMode ? '取消' : '多选' }}
           </el-button>
         </div>
 
@@ -34,16 +31,14 @@
               @click.stop="toggleSelect(chat.id)"
             />
             <span class="item-title" :class="{ 'is-multi': isMultiSelectMode }">
-              {{ chat.title || "新对话" }}
+              {{ chat.title || '新对话' }}
             </span>
             <div v-if="!isMultiSelectMode" class="item-actions" @click.stop>
               <el-dropdown trigger="click" @command="(cmd) => handleChatCommand(cmd, chat.id)">
                 <el-icon class="more-icon"><MoreFilled /></el-icon>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item command="delete" style="color: #f56c6c">
-                      删除对话
-                    </el-dropdown-item>
+                    <el-dropdown-item command="delete" style="color: #f56c6c;">删除对话</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
@@ -58,12 +53,7 @@
           </div>
           <div v-else class="batch-action-bar">
             <span class="selected-count">已选 {{ selectedChats.length }} 项</span>
-            <el-button
-              type="danger"
-              size="small"
-              :disabled="selectedChats.length === 0"
-              @click="handleBatchDelete"
-            >
+            <el-button type="danger" size="small" :disabled="selectedChats.length === 0" @click="handleBatchDelete">
               删除选中
             </el-button>
           </div>
@@ -71,54 +61,28 @@
       </div>
     </div>
 
-    <!-- 折叠按钮，放在最外层，绝对定位固定在边缘 -->
+    <!-- 折叠按钮 -->
     <div class="collapse-btn" @click="toggleSidebar">
-      <el-icon>
-        <Expand v-if="isCollapsed" />
-        <Fold v-else />
-      </el-icon>
+      <el-icon><Expand v-if="isCollapsed" /><Fold v-else /></el-icon>
     </div>
 
     <!-- 右侧主对话区 -->
     <div class="main-area">
-      <div ref="messagesRef" class="messages">
+      <div class="messages" ref="messagesRef">
         <div v-if="messages.length === 0" class="empty-state">
           <h2>有什么医疗问题我可以帮您？</h2>
           <p>您可以尝试询问：什么是药物的半衰期？高血压平时要注意什么？</p>
         </div>
 
+        <!-- 消息渲染：移除了 avatar 头像区域 -->
         <div v-for="(msg, index) in messages" :key="index" :class="['message', msg.role]">
-          <div class="avatar">
-            <el-avatar :icon="msg.role === 'user' ? 'User' : 'Service'" :size="36" />
-          </div>
           <div class="content-wrapper">
             <div class="bubble">
               <div v-if="msg.isStreaming && !msg.content" class="loading-dots">
-                正在思考
-                <span>.</span>
-                <span>.</span>
-                <span>.</span>
+                正在思考<span>.</span><span>.</span><span>.</span>
               </div>
               <div v-else class="markdown-body" v-html="renderMarkdown(msg.content)"></div>
             </div>
-            <!-- 删掉或注释掉下面这段代码 -->
-            <!--
-            <div
-              v-if="msg.role === 'assistant' && msg.citations && msg.citations.length > 0"
-              class="citations"
-            >
-              <div class="citation-title">📚 参考资料 ({{ msg.citations.length }})</div>
-              <div class="citation-list">
-                <div v-for="(cite, cIndex) in msg.citations" :key="cIndex" class="citation-item">
-                  <div class="cite-header">
-                    <span class="cite-index">[资料 {{ cIndex + 1 }}]</span>
-                    <span class="cite-page">第 {{ cite.page_no }} 页</span>
-                  </div>
-                  <div class="cite-preview">{{ cite.preview }}</div>
-                </div>
-              </div>
-            </div>
-             -->
           </div>
         </div>
       </div>
@@ -220,7 +184,7 @@ const switchChat = async (id: string) => {
       citations: [],
     }));
     scrollToBottom();
-  } catch {
+  } catch (error) {
     ElMessage.error("加载历史记录失败");
   } finally {
     isLoading.value = false;
@@ -250,24 +214,20 @@ const handleChatCommand = async (command: string, chatId: string) => {
         type: "warning",
       });
       await doDelete([chatId]);
-    } catch {}
+    } catch (e) {}
   }
 };
 
 const handleBatchDelete = async () => {
   if (selectedChats.value.length === 0) return;
   try {
-    await ElMessageBox.confirm(
-      `确定要删除选中的 ${selectedChats.value.length} 个对话吗？`,
-      "批量删除",
-      {
-        confirmButtonText: "删除",
-        cancelButtonText: "取消",
-        type: "warning",
-      },
-    );
+    await ElMessageBox.confirm(`确定要删除选中的 ${selectedChats.value.length} 个对话吗？`, "批量删除", {
+      confirmButtonText: "删除",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
     await doDelete(selectedChats.value);
-  } catch {}
+  } catch (e) {}
 };
 
 const doDelete = async (ids: string[]) => {
@@ -285,7 +245,7 @@ const doDelete = async (ids: string[]) => {
     isMultiSelectMode.value = false;
     selectedChats.value = [];
     ElMessage.success("删除成功");
-  } catch {
+  } catch (error) {
     ElMessage.error("删除失败");
   }
 };
@@ -362,76 +322,64 @@ const sendMessage = async () => {
 
 <style scoped>
 .chat-container {
-  position: relative;
   display: flex;
+  height: 100%; /* 改为 100%，自动适应 Layout 剩余高度 */
   width: 100%;
-  height: 100%;
   overflow: hidden;
   background-color: #f7f7f8;
+  position: relative;
 }
 
 /* 左侧侧边栏 */
 .sidebar {
-  flex-shrink: 0;
   width: 260px;
-  overflow: hidden;
   background-color: #ffffff;
   border-right: 1px solid #e5e7eb;
-  transition:
-    width 0.3s ease,
-    padding 0.3s ease;
+  transition: width 0.3s ease, padding 0.3s ease;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 .sidebar.is-collapsed {
   width: 0;
   border-right: none;
 }
 
-/* 侧边栏内部包裹器，防止文字在折叠时换行 */
 .sidebar-content {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
   width: 260px;
   height: 100%;
+  display: flex;
+  flex-direction: column;
   padding: 16px;
+  box-sizing: border-box;
 }
 
-/* 折叠按钮，固定在左侧边缘 */
+/* 折叠按钮 */
 .collapse-btn {
   position: absolute;
   top: 16px;
-  left: 245px; /* 260 - 15 */
-  z-index: 100;
+  left: 245px;
+  width: 30px;
+  height: 30px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(4px);
+  border: 1px solid #e5e7eb;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  color: #6b7280;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid #e5e7eb;
-  border-radius: 50%;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(4px);
+  z-index: 100;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  color: #6b7280;
   transition: all 0.3s ease;
 }
 .collapse-btn:hover {
   color: var(--el-color-primary);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.15);
   transform: scale(1.05);
 }
-/* 当侧边栏收起时，按钮贴合左侧 */
 .sidebar.is-collapsed ~ .collapse-btn {
   left: 10px;
-}
-
-.logo {
-  margin-bottom: 20px;
-  font-size: 20px;
-  font-weight: bold;
-  color: var(--el-color-primary);
-  text-align: center;
 }
 
 /* 顶部操作行 */
@@ -452,28 +400,27 @@ const sendMessage = async () => {
 /* 历史列表 */
 .history-list {
   flex: 1;
-  margin-bottom: 16px;
   overflow-y: auto;
+  margin-bottom: 16px;
 }
 .history-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 8px 10px;
-  margin-bottom: 4px;
+  border-radius: 6px;
+  cursor: pointer;
   font-size: 14px;
   color: #4b5563;
-  cursor: pointer;
-  border-radius: 6px;
+  margin-bottom: 4px;
 }
 .history-item:hover {
   background-color: #f9fafb;
 }
 .history-item.active {
-  font-weight: 500;
   background-color: #f3f4f6;
+  font-weight: 500;
 }
-
 .item-title {
   flex: 1;
   overflow: hidden;
@@ -486,44 +433,40 @@ const sendMessage = async () => {
 .item-checkbox {
   margin-right: 0;
 }
-
-/* 悬浮显示的更多按钮 */
 .item-actions {
-  margin-left: 4px;
   opacity: 0;
   transition: opacity 0.2s;
+  margin-left: 4px;
 }
 .history-item:hover .item-actions {
   opacity: 1;
 }
 .more-icon {
-  padding: 4px;
-  color: #9ca3af;
   cursor: pointer;
+  color: #9ca3af;
+  padding: 4px;
   transform: rotate(90deg);
 }
 .more-icon:hover {
   color: #4b5563;
 }
 
-/* 底部区域（用户信息/批量操作） */
+/* 底部区域 */
 .sidebar-footer {
-  min-height: 48px;
-  padding-top: 16px;
   border-top: 1px solid #e5e7eb;
+  padding-top: 16px;
+  min-height: 48px;
 }
 .user-info {
   display: flex;
-  gap: 10px;
   align-items: center;
+  gap: 10px;
   font-size: 14px;
 }
-
-/* 批量操作栏 */
 .batch-action-bar {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
 }
 .selected-count {
   font-size: 13px;
@@ -532,61 +475,91 @@ const sendMessage = async () => {
 
 /* 右侧主区域 */
 .main-area {
-  position: relative;
-  display: flex;
   flex: 1;
+  display: flex;
   flex-direction: column;
-  height: 100%;
-  overflow: hidden;
+  position: relative;
+  height: 100%;      /* 新增 */
+  overflow: hidden;  /* 新增：防止内部把整体撑开 */
 }
 .messages {
   flex: 1;
-  padding: 40px 10%;
   overflow-y: auto;
+  padding: 40px 10%;
   scroll-behavior: smooth;
-  /* 留出底部输入框的空间，防止最后一条消息被遮挡 */
-  padding-bottom: 20px;
+  min-height: 0;     /* 关键：允许 flex 子项在溢出时收缩，从而触发内部滚动 */
 }
 .empty-state {
+  text-align: center;
   margin-top: 20vh;
   color: #6b7280;
-  text-align: center;
 }
+
+/* ================= 消息气泡重构 ================= */
 .message {
   display: flex;
-  gap: 16px;
-  margin-bottom: 30px;
+  margin-bottom: 24px;
+  width: 100%;
 }
 .message.user {
-  flex-direction: row-reverse;
+  justify-content: flex-end; /* 用户消息靠右 */
 }
 .content-wrapper {
+  max-width: 80%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
   max-width: 80%;
 }
 .message.user .content-wrapper {
   align-items: flex-end;
 }
+.message.assistant {
+  justify-content: flex-start; /* AI消息靠左 */
+}
+
+/* 通用气泡基础样式 */
 .bubble {
-  padding: 12px 16px;
-  font-size: 15px;
-  line-height: 1.6;
-  overflow-wrap: break-word;
-  border-radius: 12px;
+  word-wrap: break-word;
 }
+
+/* 用户气泡：胶囊形状，完美贴合文字 */
 .message.user .bubble {
-  color: white;
-  background-color: var(--el-color-primary);
-  border-top-right-radius: 2px;
-}
-.message.assistant .bubble {
+  background-color: #1E90FF;
+  background-color: rgba(210, 227, 241, 0.8);
   color: #1f2937;
-  background-color: white;
-  border: 1px solid #e5e7eb;
-  border-top-left-radius: 2px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 6px 16px;
+  border-radius: 9999px; /* 关键：胶囊形状 */
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  text-align: left;
+  white-space: nowrap;   /* 单行时不换行，保证是标准胶囊 */
+  word-wrap: break-word;
+}
+
+/* 修复 Markdown 渲染导致的底部/顶部多余空隙 */
+.message.user .bubble .markdown-body {
+  display: inline; /* 让内容以行内方式贴合，不影响高度 */
+}
+.message.user .bubble .markdown-body p {
+  margin: 0; /* 关键：去掉 p 标签默认的上下 margin */
+  line-height: 1.5;
+}
+.message.user .bubble .markdown-body p:empty {
+  display: none;
+}
+
+/* AI 气泡：无背景，无边框，融于灰色背景 */
+.message.assistant .bubble {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  color: #1f2937;
+  font-size: 15px;
+  line-height: 1.7;
 }
 
 /* 打字机与 Markdown */
@@ -600,97 +573,99 @@ const sendMessage = async () => {
   animation-delay: 0.4s;
 }
 @keyframes blink {
-  0% {
-    opacity: 0.2;
-  }
-  20% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.2;
-  }
+  0% { opacity: 0.2; }
+  20% { opacity: 1; }
+  100% { opacity: 0.2; }
 }
-:deep(.markdown-body p) {
-  margin-bottom: 10px;
+/* ================= 调整回答框 Markdown 紧凑排版 ================= */
+:deep(.markdown-body) {
+  line-height: 1.6;
 }
-:deep(.markdown-body p:last-child) {
-  margin-bottom: 0;
-}
-:deep(.markdown-body strong) {
-  color: #111827;
-}
-:deep(.markdown-body ul),
-:deep(.markdown-body ol) {
-  padding-left: 20px;
-  margin-bottom: 10px;
+/* 隐藏 Markdown 渲染产生的空段落和多余换行 */
+:deep(.markdown-body p:empty) {
+  display: none !important;
 }
 
-/* 引用卡片 */
-.citations {
-  padding: 12px;
-  margin-top: 8px;
-  font-size: 13px;
-  background-color: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
+:deep(.markdown-body br) {
+  display: none !important;
 }
-.citation-title {
-  margin-bottom: 8px;
-  font-weight: 600;
-  color: #4b5563;
+
+/* 段落间距收紧，去掉多余的上下空行 */
+:deep(.markdown-body p) {
+  margin: 0 0 0.4em 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 4px !important;
 }
-.citation-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+:deep(.markdown-body p:last-child) {
+  margin-bottom: 0 !important;
 }
-.citation-item {
-  padding: 8px 12px;
-  background: white;
-  border: 1px solid #f3f4f6;
-  border-radius: 6px;
+
+/* 标题间距收紧 */
+:deep(.markdown-body h1),
+:deep(.markdown-body h2),
+:deep(.markdown-body h3),
+:deep(.markdown-body h4) {
+  margin-top: 8px !important;
+  margin-bottom: 2px !important;
 }
-.cite-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 4px;
+
+/* 列表间距收紧 */
+:deep(.markdown-body ul),
+:deep(.markdown-body ol) {
+  margin-top: 0 !important;
+  margin-bottom: 6px !important;
+  padding-left: 20px;
 }
-.cite-index {
-  font-weight: bold;
-  color: var(--el-color-primary);
+
+:deep(.markdown-body li) {
+  margin-bottom: 3px !important;
 }
-.cite-page {
-  color: #9ca3af;
+
+:deep(.markdown-body li > p) {
+  margin-bottom: 2px !important;
 }
-.cite-preview {
-  line-height: 1.4;
-  color: #6b7280;
+
+/* 最后一个元素不要底部多余间距 */
+:deep(.markdown-body > *:last-child) {
+  margin-bottom: 0 !important;
 }
 
 /* 底部输入区 */
 .input-area {
   padding: 20px 10%;
-  background: linear-gradient(180deg, rgba(247, 247, 248, 0) 0%, #f7f7f8 20%);
-  /* 确保输入框不会被 flex 压缩 */
-  flex-shrink: 0;
+  background: linear-gradient(180deg, rgba(247,247,248,0) 0%, #f7f7f8 20%);
+  flex-shrink: 0;    /* 关键：防止输入框被 flex 压缩 */
 }
 .input-wrapper {
   position: relative;
   display: flex;
   align-items: flex-end;
-  padding: 8px;
   background: white;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-}
-:deep(.el-textarea__inner) {
+  border-radius: 24px; /* 让输入框也稍微圆润一些，与气泡风格呼应 */
   padding: 8px 12px;
-  background: transparent;
-  box-shadow: none !important;
+  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+  border: 1px solid #e5e7eb;
 }
+/* 去掉输入框内部自带的边框和聚焦蓝框，统一由外层 .input-wrapper 控制 */
+:deep(.el-textarea__inner) {
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
+  background: transparent !important;
+  padding: 8px 12px;
+  resize: none;
+}
+/* 强制去掉聚焦时的状态框 */
+:deep(.el-textarea__inner:focus) {
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
+}
+
+
 .send-btn {
-  margin-bottom: 2px;
   margin-left: 8px;
+  margin-bottom: 2px;
+  border-radius: 18px;conda
 }
 </style>
