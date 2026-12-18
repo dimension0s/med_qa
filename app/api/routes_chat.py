@@ -45,38 +45,19 @@ async def chat(req: ChatRequest):
 
 @router.post("/stream")
 async def chat_stream(req: ChatRequest):
-    """
-    SSE 流式问答。
-    事件类型：meta / token / done / error。
-    """
     async def event_generator():
-        full_answer = ""
         try:
             async for evt in answer_stream(req.question, req.session_id, top_k=req.top_k):
-                if evt["event"] == "token":
-                    full_answer += evt["data"]["text"]
-                # SSE 格式：event: xxx\ndata: {...}\n\n
                 yield f"event: {evt['event']}\ndata: {json.dumps(evt['data'], ensure_ascii=False)}\n\n"
-        finally:
-            # 流结束后写库（user + assistant 两条）
-            # 注意：这里用同步 session，和 /chat 一致
-            from app.db.repositories.message_repo import MessageRepository
-            from app.db.session import SessionLocal
-            db = SessionLocal()
-            try:
-                MessageRepository(db).create_turn(req.session_id, req.question, full_answer)
-                db.commit()
-            except Exception:
-                db.rollback()
-            finally:
-                db.close()
+        except Exception as e:
+            yield f"event: error\ndata: {json.dumps({'message': str(e)}, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(
         event_generator(),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",   # 禁用 nginx 缓冲，确保逐条推送
+            "X-Accel-Buffering": "no",
         },
     )
 

@@ -7,6 +7,7 @@ export function fetchChatHistory(sessionId: string) {
 }
 
 export interface ChatMessage {
+  id?: string;          // 消息唯一标识
   role: "user" | "assistant";
   content: string;
   citations?: any[];

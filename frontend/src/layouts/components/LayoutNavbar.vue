@@ -6,7 +6,7 @@
     </div>
 
     <div class="layout-navbar__actions">
-      <LayoutToolbar />
+<!--      <LayoutToolbar />-->
     </div>
   </div>
 </template>
