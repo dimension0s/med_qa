@@ -167,22 +167,59 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.mt-4 {
-  margin-top: 20px;
-}
-.image-list-card {
+.app-container {
+  height: 100%;
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 160px);
+}
+.mt-4 {
+  margin-top: 20px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch; /* 让左右两列高度拉齐 */
+}
+/* 让 el-row 内部的两列都撑满高度 */
+.mt-4 > .el-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.image-list-card {
+  flex: 1;                /* 撑满所在列高度 */
+  display: flex;
+  flex-direction: column;
+  height: 100%;           /* 移除原来的 calc(100vh - 160px) */
+  min-height: 0;
+  overflow: hidden;
+}
+.image-list-card :deep(.el-card__body) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   overflow: hidden;
 }
 .image-scroll-container {
-  display: flex;
   flex: 1;
+  overflow-y: auto;
+  display: flex;
   flex-direction: column;
   gap: 12px;
   padding-right: 5px;
+}
+.detail-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.detail-card :deep(.el-card__body) {
+  flex: 1;
   overflow-y: auto;
+  min-height: 0;
 }
 .image-thumb {
   padding: 8px;
